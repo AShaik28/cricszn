@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CricSzn</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            background: #0d1117;
+            color: #e6edf3;
+            font-family: 'Courier New', monospace;
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        .card {
+            background: #161b22;
+            border: 1px solid #30363d;
+            border-radius: 12px;
+            padding: 32px;
+            width: 100%;
+            max-width: 500px;
+        }
+
+        h1 {
+            color: #00c896;
+            font-size: 28px;
+            margin-bottom: 4px;
+        }
+
+        .subtitle {
+            color: #7d8590;
+            font-size: 13px;
+            margin-bottom: 28px;
+        }
+
+        .section {
+            margin-bottom: 20px;
+        }
+
+        label {
+            display: block;
+            color: #7d8590;
+            font-size: 11px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-bottom: 6px;
+        }
+
+        input, textarea {
+            width: 100%;
+            background: #21262d;
+            border: 1px solid #30363d;
+            border-radius: 8px;
+            color: #e6edf3;
+            font-family: 'Courier New', monospace;
+            font-size: 14px;
+            padding: 10px 14px;
+            outline: none;
+            transition: border-color 0.2s;
+        }
+
+        input:focus, textarea:focus {
+            border-color: #00c896;
+        }
+
+        textarea {
+            height: 60px;
+            resize: none;
+        }
+
+        .row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+        }
+
+        .btn {
+            width: 100%;
+            background: #00c896;
+            color: #0d1117;
+            border: none;
+            border-radius: 8px;
+            font-family: 'Courier New', monospace;
+            font-size: 15px;
+            font-weight: bold;
+            padding: 14px;
+            cursor: pointer;
+            margin-top: 8px;
+            transition: background 0.2s;
+        }
+
+        .btn:hover { background: #00b085; }
+
+        .hint {
+            color: #7d8590;
+            font-size: 11px;
+            margin-top: 4px;
+        }
+    </style>
+</head>
+<body>
+    <div class="card">
+        <h1>🏏 CricSzn</h1>
+        <p class="subtitle">Set up your match to begin scoring</p>
+
+        <form action="/setup" method="POST">
+            <div class="row">
+                <div class="section">
+                    <label>Team 1 Name</label>
+                    <input type="text" name="team1" required placeholder="e.g. Mumbai">
+                </div>
+                <div class="section">
+                    <label>Team 2 Name</label>
+                    <input type="text" name="team2" required placeholder="e.g. Delhi">
+                </div>
+            </div>
+
+            <div class="section">
+                <label>Overs per innings</label>
+                <input type="number" name="overs" value="20" min="1" max="50" required>
+            </div>
+
+            <div class="section">
+                <label>Team 1 Players</label>
+                <textarea name="team1_players" placeholder="Ali, Raza, Ahmed, Usman..."></textarea>
+                <p class="hint">Comma separated names</p>
+            </div>
+
+            <div class="section">
+                <label>Team 2 Players</label>
+                <textarea name="team2_players" placeholder="Babar, Rizwan, Fakhar..."></textarea>
+                <p class="hint">Comma separated names</p>
+            </div>
+
+            <button type="submit" class="btn">✅ Start Match →</button>
+        </form>
+    </div>
+</body>
+</html>

@@ -1,0 +1,444 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CricSzn — Scoring</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body { background: #0d1117; color: #e6edf3; font-family: 'Courier New', monospace; padding-bottom: 40px; }
+
+        .header { background: #161b22; border-bottom: 1px solid #30363d; padding: 12px 16px; }
+        .header-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+        .logo { color: #00c896; font-size: 18px; font-weight: bold; }
+        .innings-tag { color: #7d8590; font-size: 12px; }
+        .reset-btn { background: #21262d; color: #7d8590; border: 1px solid #30363d; border-radius: 6px; padding: 6px 12px; font-family: 'Courier New', monospace; font-size: 11px; cursor: pointer; text-decoration: none; }
+
+        .score-banner { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 12px; padding: 0 4px; }
+        .team-block { padding: 4px 0; }
+        .team-block.right { text-align: right; }
+        .team-name { font-size: 11px; font-weight: bold; letter-spacing: 1px; margin-bottom: 2px; }
+        .team-score { font-size: 38px; font-weight: bold; line-height: 1; }
+        .team-detail { font-size: 11px; color: #7d8590; margin-top: 3px; }
+        .team-extras { font-size: 10px; color: #e3b341; margin-top: 2px; }
+        .vs-divider { width: 1px; height: 60px; background: #30363d; }
+        .active-team .team-name { color: #00c896; }
+        .active-team .team-score { color: #e6edf3; }
+        .inactive-team .team-name { color: #7d8590; }
+        .inactive-team .team-score { color: #7d8590; }
+
+        .chase-bar { background: #00c896; color: #0d1117; text-align: center; padding: 8px; font-size: 12px; font-weight: bold; }
+        .chase-bar.result { background: #e3b341; }
+
+        .live-strip { background: #161b22; border-bottom: 1px solid #30363d; padding: 10px 16px; display: flex; gap: 20px; overflow-x: auto; }
+        .player-block { min-width: 80px; }
+        .player-role { font-size: 9px; color: #7d8590; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 3px; }
+        .player-name { font-size: 13px; font-weight: bold; }
+        .player-name.striker { color: #00c896; }
+        .player-name.bowler  { color: #58a6ff; }
+        .player-stat { font-size: 10px; color: #7d8590; margin-top: 2px; }
+        .strip-divider { width: 1px; background: #30363d; align-self: stretch; }
+
+        .ball-log { background: #161b22; padding: 10px 16px; border-bottom: 1px solid #30363d; }
+        .ball-log-label { font-size: 9px; color: #7d8590; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 8px; }
+        .balls-row { display: flex; gap: 6px; flex-wrap: wrap; }
+        .ball-chip { min-width: 36px; height: 36px; border-radius: 18px; padding: 0 8px; display: inline-flex; align-items: center; justify-content: center; font-size: 11px; font-weight: bold; }
+        .ball-0 { background: #21262d; color: #7d8590; }
+        .ball-1, .ball-2, .ball-3 { background: #21262d; color: #e6edf3; }
+        .ball-4 { background: #2d2a1a; color: #e3b341; }
+        .ball-6 { background: #0d2e27; color: #00c896; }
+        .ball-W { background: #2a0d11; color: #f85149; }
+        .ball-Wd { background: #2a2500; color: #f0883e; }
+        .ball-Nb { background: #2a2500; color: #f0883e; }
+        .ball-B, .ball-Lb { background: #0d1f36; color: #58a6ff; }
+
+        .controls { padding: 16px; background: #161b22; border-bottom: 1px solid #30363d; }
+        .runs-grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; margin-bottom: 12px; }
+        .run-btn { width: 100%; border: none; border-radius: 10px; padding: 16px 0; font-family: 'Courier New', monospace; font-size: 22px; font-weight: bold; cursor: pointer; }
+        .run-btn:active { opacity: 0.7; }
+        .btn-0 { background: #21262d; color: #7d8590; }
+        .btn-1, .btn-2, .btn-3 { background: #21262d; color: #e6edf3; }
+        .btn-4 { background: #2d2a1a; color: #e3b341; }
+        .btn-6 { background: #0d2e27; color: #00c896; }
+
+        .extras-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 8px; }
+        .actions-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+        .extra-btn, .action-btn { width: 100%; border: none; border-radius: 8px; padding: 10px 4px; font-family: 'Courier New', monospace; font-size: 12px; font-weight: bold; cursor: pointer; }
+        .extra-btn:active, .action-btn:active { opacity: 0.7; }
+        .btn-wide   { background: #2a2500; color: #e3b341; }
+        .btn-noball { background: #2a2500; color: #f0883e; }
+        .btn-bye, .btn-legbye { background: #0d1f36; color: #58a6ff; }
+        .btn-wicket { background: #2a0d11; color: #f85149; }
+        .btn-undo   { background: #21262d; color: #7d8590; }
+        .btn-swap   { background: #21262d; color: #7d8590; }
+
+        .tabs { display: flex; background: #21262d; border-bottom: 1px solid #30363d; }
+        .tab-btn { flex: 1; background: none; border: none; border-bottom: 2px solid transparent; color: #7d8590; font-family: 'Courier New', monospace; font-size: 12px; font-weight: bold; padding: 12px; cursor: pointer; }
+        .tab-btn.active { color: #00c896; border-bottom-color: #00c896; }
+        .tab-content { display: none; padding: 12px 16px; }
+        .tab-content.active { display: block; }
+
+        .scorecard-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+        .scorecard-table th { color: #7d8590; text-align: left; padding: 6px 4px; border-bottom: 1px solid #30363d; font-size: 10px; text-transform: uppercase; }
+        .scorecard-table td { padding: 8px 4px; border-bottom: 1px solid #21262d; }
+        .scorecard-table tr.batting td { color: #00c896; }
+        .scorecard-table tr.out td { color: #7d8590; }
+
+        .modal-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.7); z-index: 100; align-items: center; justify-content: center; padding: 20px; }
+        .modal-overlay.active { display: flex; }
+        .modal { background: #161b22; border: 1px solid #30363d; border-radius: 12px; padding: 24px; width: 100%; max-width: 380px; }
+        .modal h2 { font-size: 18px; margin-bottom: 6px; }
+        .modal p { color: #7d8590; font-size: 13px; margin-bottom: 16px; }
+        .modal label { display: block; color: #7d8590; font-size: 11px; text-transform: uppercase; margin-bottom: 6px; margin-top: 12px; }
+        .modal select, .modal input { width: 100%; background: #21262d; border: 1px solid #30363d; border-radius: 8px; color: #e6edf3; font-family: 'Courier New', monospace; font-size: 13px; padding: 10px 12px; outline: none; }
+        .modal-btn { width: 100%; border: none; border-radius: 8px; font-family: 'Courier New', monospace; font-size: 14px; font-weight: bold; padding: 13px; cursor: pointer; margin-top: 16px; }
+        .modal-btn.green { background: #00c896; color: #0d1117; }
+        .modal-btn.red   { background: #f85149; color: #fff; }
+
+        .prompt-box { padding: 16px; background: #161b22; border-bottom: 1px solid #30363d; }
+        .prompt-title { font-size: 15px; font-weight: bold; margin-bottom: 4px; }
+        .prompt-sub { color: #7d8590; font-size: 12px; margin-bottom: 14px; }
+        .prompt-label { color: #7d8590; font-size: 11px; text-transform: uppercase; letter-spacing: 1px; display: block; margin-bottom: 5px; margin-top: 12px; }
+        .prompt-select { width: 100%; background: #21262d; border: 1px solid #30363d; border-radius: 8px; color: #e6edf3; font-family: 'Courier New', monospace; font-size: 14px; padding: 12px; margin-bottom: 4px; outline: none; }
+        .prompt-select:focus { border-color: #00c896; }
+        .prompt-btn { width: 100%; background: #00c896; color: #0d1117; border: none; border-radius: 8px; font-family: 'Courier New', monospace; font-size: 14px; font-weight: bold; padding: 13px; cursor: pointer; margin-top: 14px; }
+
+        .innings-break-card { margin: 20px 16px; background: #161b22; border: 1px solid #30363d; border-radius: 12px; padding: 24px; text-align: center; }
+        .innings-break-card .ib-title { font-size: 20px; font-weight: bold; color: #e3b341; margin-bottom: 6px; }
+        .innings-break-card .ib-score { font-size: 38px; font-weight: bold; color: #e6edf3; margin: 12px 0 4px; }
+        .innings-break-card .ib-detail { font-size: 13px; color: #7d8590; margin-bottom: 20px; }
+        .innings-break-card .ib-target { background: #0d2e27; border-radius: 8px; padding: 14px; margin-bottom: 20px; }
+        .innings-break-card .ib-target-label { font-size: 11px; color: #7d8590; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 4px; }
+        .innings-break-card .ib-target-val { font-size: 32px; font-weight: bold; color: #00c896; }
+        .innings-break-card .ib-btn { width: 100%; background: #00c896; color: #0d1117; border: none; border-radius: 8px; font-family: 'Courier New', monospace; font-size: 15px; font-weight: bold; padding: 14px; cursor: pointer; }
+    </style>
+</head>
+<body>
+
+{% set bt = match._bt %}
+{% set bl = match._bl %}
+{% set batsmen = match[bt + '_current_batsmen'] %}
+{% set striker = batsmen.striker %}
+{% set ns      = batsmen.non_striker %}
+{% set bowler  = match[bl + '_current_bowler'] %}
+{% set bs      = match[bt + '_batters'].get(striker, {}) %}
+{% set ns_s    = match[bt + '_batters'].get(ns, {}) %}
+{% set bw      = match[bl + '_bowlers'].get(bowler, {}) %}
+
+<div class="header">
+    <div class="header-top">
+        <div>
+            <span class="logo">🏏 CricSzn</span>
+            <span class="innings-tag" style="margin-left:10px">
+                Innings {{ match.innings }} · {{ match.total_overs_limit }} ov
+            </span>
+        </div>
+        <a href="/reset" class="reset-btn" onclick="return confirm('Reset match?')">🔄 Reset</a>
+    </div>
+    <div class="score-banner">
+        <div class="team-block {{ 'active-team' if bt == 'team1' else 'inactive-team' }}">
+            <div class="team-name">{{ match.team1 }}</div>
+            <div class="team-score">{{ match.team1_score }}/{{ match.team1_wickets }}</div>
+            <div class="team-detail">{{ match.team1_overs }}.{{ match.team1_balls }} ov</div>
+            <div class="team-extras">Wd {{ match.team1_wides }}  Nb {{ match.team1_no_balls }}</div>
+        </div>
+        <div class="vs-divider"></div>
+        <div class="team-block right {{ 'active-team' if bt == 'team2' else 'inactive-team' }}">
+            <div class="team-name">{{ match.team2 }}</div>
+            <div class="team-score">{{ match.team2_score }}/{{ match.team2_wickets }}</div>
+            <div class="team-detail">{{ match.team2_overs }}.{{ match.team2_balls }} ov</div>
+            <div class="team-extras">Wd {{ match.team2_wides }}  Nb {{ match.team2_no_balls }}</div>
+        </div>
+    </div>
+</div>
+
+{% if match.innings == 2 %}
+    {% set cbt = match._bt %}
+    {% set needed = match.target - match[cbt + '_score'] %}
+    {% set bowled = match[cbt + '_overs'] * 6 + match[cbt + '_balls'] %}
+    {% set left   = match.total_overs_limit * 6 - bowled %}
+    {% if needed <= 0 %}
+        <div class="chase-bar result">🏆 {{ match[cbt] }} WON by {{ 10 - match[cbt + '_wickets'] }} wickets!</div>
+    {% elif left <= 0 %}
+        <div class="chase-bar result">🏆 {{ match[match._bl] }} WON by {{ needed - 1 }} runs!</div>
+    {% else %}
+        {% set rrr = (needed / left * 6) | round(2) %}
+        <div class="chase-bar">Need {{ needed }} off {{ left // 6 }}.{{ left % 6 }} ov · RRR {{ rrr }} · Target {{ match.target }}</div>
+    {% endif %}
+{% endif %}
+
+<div class="live-strip">
+    <div class="player-block">
+        <div class="player-role">Striker ⚡</div>
+        <div class="player-name striker">{{ striker or '—' }}</div>
+        <div class="player-stat">{{ bs.get('runs', 0) }} ({{ bs.get('balls', 0) }})</div>
+    </div>
+    <div class="strip-divider"></div>
+    <div class="player-block">
+        <div class="player-role">Non-Striker</div>
+        <div class="player-name">{{ ns or '—' }}</div>
+        <div class="player-stat">{{ ns_s.get('runs', 0) }} ({{ ns_s.get('balls', 0) }})</div>
+    </div>
+    <div class="strip-divider"></div>
+    <div class="player-block">
+        <div class="player-role">Bowler 🎳</div>
+        <div class="player-name bowler">{{ bowler or '—' }}</div>
+        <div class="player-stat">
+            {{ bw.get('wickets', 0) }}-{{ bw.get('runs', 0) }}
+            ({{ bw.get('balls', 0) // 6 }}.{{ bw.get('balls', 0) % 6 }})
+        </div>
+    </div>
+</div>
+
+<div class="ball-log">
+    <div class="ball-log-label">This Over</div>
+    <div class="balls-row">
+        {% set balls = match.ball_by_ball %}
+        {% set ns2 = namespace(legal=0, over=[]) %}
+        {% for b in balls | reverse %}
+            {% if ns2.legal < 6 %}
+                {% set _ = ns2.over.insert(0, b) %}
+                {% if b not in ('Wd', 'Nb') and not b.startswith('Nb+') %}
+                    {% set ns2.legal = ns2.legal + 1 %}
+                {% endif %}
+            {% endif %}
+        {% endfor %}
+        {% for b in ns2.over %}
+            {% set chip_class = 'ball-Nb' if b.startswith('Nb') else ('ball-' + b) %}
+            <div class="ball-chip {{ chip_class }}">{{ b }}</div>
+        {% endfor %}
+        {% if not ns2.over %}
+            <span style="color:#7d8590;font-size:12px">No balls yet</span>
+        {% endif %}
+    </div>
+</div>
+
+{% if match.status == 'scoring' %}
+<div class="controls">
+    <div class="runs-grid">
+        {% for r, cls in [('0','btn-0'),('1','btn-1'),('2','btn-2'),('3','btn-3'),('4','btn-4'),('6','btn-6')] %}
+        <form method="POST" action="/ball">
+            <input type="hidden" name="action" value="{{ r }}">
+            <button type="submit" class="run-btn {{ cls }}">{{ r }}</button>
+        </form>
+        {% endfor %}
+    </div>
+    <div class="extras-grid">
+        <form method="POST" action="/ball"><input type="hidden" name="action" value="wide"><button type="submit" class="extra-btn btn-wide">Wide</button></form>
+        <form method="POST" action="/ball"><input type="hidden" name="action" value="no_ball"><button type="submit" class="extra-btn btn-noball">No Ball</button></form>
+        <form method="POST" action="/ball"><input type="hidden" name="action" value="bye"><button type="submit" class="extra-btn btn-bye">Bye</button></form>
+        <form method="POST" action="/ball"><input type="hidden" name="action" value="leg_bye"><button type="submit" class="extra-btn btn-legbye">Leg Bye</button></form>
+    </div>
+    <div class="actions-grid" style="margin-top:8px">
+        <button type="button" class="action-btn btn-wicket" onclick="document.getElementById('wicket-modal').classList.add('active')">🔴 Wicket</button>
+        <form method="POST" action="/swap"><button type="submit" class="action-btn btn-swap">⇄ Swap</button></form>
+        <form method="POST" action="/undo"><button type="submit" class="action-btn btn-undo">↩ Undo</button></form>
+    </div>
+</div>
+
+{% elif match.status == 'innings_break' %}
+{% set inn1_bt = match.innings1_batting %}
+<div class="innings-break-card">
+    <div class="ib-title">🏏 Innings Break</div>
+    <div style="color:#7d8590;font-size:13px;margin-bottom:8px">{{ match[inn1_bt] }} innings complete</div>
+    <div class="ib-score">
+        {{ match[inn1_bt + '_score'] }}/{{ match[inn1_bt + '_wickets'] }}
+    </div>
+    <div class="ib-detail">
+        {{ match[inn1_bt + '_overs'] }}.{{ match[inn1_bt + '_balls'] }} overs
+    </div>
+    <div class="ib-target">
+        <div class="ib-target-label">{{ match.innings2_batting == 'team2' and match.team2 or match.team1 }} need</div>
+        <div class="ib-target-val">{{ match[inn1_bt + '_score'] + 1 }} runs</div>
+        <div style="color:#7d8590;font-size:12px;margin-top:4px">to win in {{ match.total_overs_limit }} overs</div>
+    </div>
+    <form method="POST" action="/start_second_innings">
+        <button type="submit" class="ib-btn">▶ Start 2nd Innings</button>
+    </form>
+</div>
+
+{% elif match.status == 'openers' %}
+<div class="prompt-box">
+    <div class="prompt-title" style="color:#00c896">🏏 Innings {{ match.innings }} — Set Openers</div>
+    <div class="prompt-sub">{{ match[bt] }} batting · {{ match[bl] }} bowling</div>
+    <form method="POST" action="/set_openers">
+        <label class="prompt-label">Striker</label>
+        <select name="striker" class="prompt-select">
+            {% for p in match[bt + '_players'] %}
+            <option value="{{ p }}">{{ p }}</option>
+            {% endfor %}
+        </select>
+        <label class="prompt-label">Non-Striker</label>
+        <select name="non_striker" class="prompt-select">
+            {% for p in match[bt + '_players'] %}
+            <option value="{{ p }}">{{ p }}</option>
+            {% endfor %}
+        </select>
+        <label class="prompt-label">First Bowler ({{ match[bl] }})</label>
+        <select name="bowler" class="prompt-select">
+            {% for p in match[bl + '_players'] %}
+            <option value="{{ p }}">{{ p }}</option>
+            {% endfor %}
+        </select>
+        <button type="submit" class="prompt-btn">✅ Start Innings {{ match.innings }}</button>
+    </form>
+</div>
+
+{% elif match.status == 'new_batter' %}
+<div class="prompt-box">
+    <div class="prompt-title" style="color:#f85149">🔴 Wicket — Who's Next?</div>
+    <div class="prompt-sub">Select the incoming batter from {{ match[bt] }}</div>
+    <form method="POST" action="/new_batter">
+        <select name="new_batter" class="prompt-select">
+            {% set found = namespace(count=0) %}
+            {% for p, s in match[bt + '_batters'].items() %}
+                {% if not s.out and p != ns and p != striker %}
+                    <option value="{{ p }}">{{ p }}</option>
+                    {% set found.count = found.count + 1 %}
+                {% endif %}
+            {% endfor %}
+            {% if found.count == 0 %}
+                <option value="">All out — no batters remaining</option>
+            {% endif %}
+        </select>
+        <button type="submit" class="prompt-btn">✅ Confirm</button>
+    </form>
+</div>
+
+{% elif match.status == 'new_bowler' %}
+<div class="prompt-box">
+    <div class="prompt-title" style="color:#00c896">✅ Over Complete — New Bowler</div>
+    <div class="prompt-sub">Who bowls the next over for {{ match[bl] }}?</div>
+    <form method="POST" action="/new_bowler">
+        <select name="new_bowler" class="prompt-select">
+            {% for p in match[bl + '_players'] %}
+            <option value="{{ p }}">{{ p }}</option>
+            {% endfor %}
+        </select>
+        <button type="submit" class="prompt-btn">✅ Confirm</button>
+    </form>
+</div>
+
+{% elif match.status == 'result' %}
+{% set s1 = match.team1_score %}
+{% set s2 = match.team2_score %}
+{% set w1 = match.team1_wickets %}
+{% set w2 = match.team2_wickets %}
+<div style="padding:32px 16px;text-align:center">
+    {% if match.innings2_batting == 'team2' %}
+        {% if s2 > s1 %}
+            <div style="font-size:32px;color:#00c896;font-weight:bold">🏆 {{ match.team2 }} Won!</div>
+            <div style="color:#7d8590;margin-top:8px;font-size:14px">by {{ 10 - w2 }} wickets</div>
+        {% elif s1 > s2 %}
+            <div style="font-size:32px;color:#00c896;font-weight:bold">🏆 {{ match.team1 }} Won!</div>
+            <div style="color:#7d8590;margin-top:8px;font-size:14px">by {{ s1 - s2 }} runs</div>
+        {% else %}
+            <div style="font-size:32px;color:#e3b341;font-weight:bold">🤝 Match Tied!</div>
+        {% endif %}
+    {% else %}
+        {% if s1 > s2 %}
+            <div style="font-size:32px;color:#00c896;font-weight:bold">🏆 {{ match.team1 }} Won!</div>
+            <div style="color:#7d8590;margin-top:8px;font-size:14px">by {{ 10 - w1 }} wickets</div>
+        {% elif s2 > s1 %}
+            <div style="font-size:32px;color:#00c896;font-weight:bold">🏆 {{ match.team2 }} Won!</div>
+            <div style="color:#7d8590;margin-top:8px;font-size:14px">by {{ s2 - s1 }} runs</div>
+        {% else %}
+            <div style="font-size:32px;color:#e3b341;font-weight:bold">🤝 Match Tied!</div>
+        {% endif %}
+    {% endif %}
+    <div style="margin-top:10px;color:#7d8590;font-size:13px">
+        {{ match.team1 }}: {{ s1 }} &nbsp;|&nbsp; {{ match.team2 }}: {{ s2 }}
+    </div>
+    <a href="/reset" style="display:block;margin-top:24px;background:#00c896;color:#0d1117;padding:14px;border-radius:8px;font-weight:bold;text-decoration:none;font-size:15px">
+        🏏 Start New Match
+    </a>
+</div>
+{% endif %}
+
+<div class="tabs">
+    <button class="tab-btn active" onclick="showTab('batting', this)">Batting</button>
+    <button class="tab-btn" onclick="showTab('bowling', this)">Bowling</button>
+    <button class="tab-btn" onclick="showTab('wickets', this)">Wickets</button>
+</div>
+
+<div id="tab-batting" class="tab-content active">
+    <table class="scorecard-table">
+        <tr><th>Batter</th><th>R</th><th>B</th><th>4s</th><th>6s</th><th>Status</th></tr>
+        {% for name, s in match[bt + '_batters'].items() %}
+        <tr class="{{ 'batting' if name == striker or name == ns else ('out' if s.out else '') }}">
+            <td>{{ name }}{% if name == striker %} ⚡{% endif %}</td>
+            <td>{{ s.runs }}</td><td>{{ s.balls }}</td>
+            <td>{{ s.fours }}</td><td>{{ s.sixes }}</td>
+            <td style="font-size:10px">
+                {% if name == striker or name == ns %}batting
+                {% elif s.out %}{{ s.dismissal }}
+                {% else %}not out{% endif %}
+            </td>
+        </tr>
+        {% endfor %}
+    </table>
+</div>
+
+<div id="tab-bowling" class="tab-content">
+    <table class="scorecard-table">
+        <tr><th>Bowler</th><th>O</th><th>R</th><th>W</th></tr>
+        {% for name, s in match[bl + '_bowlers'].items() %}
+        <tr>
+            <td>{{ name }}</td>
+            <td>{{ s.balls // 6 }}.{{ s.balls % 6 }}</td>
+            <td>{{ s.runs }}</td><td>{{ s.wickets }}</td>
+        </tr>
+        {% endfor %}
+    </table>
+</div>
+
+<div id="tab-wickets" class="tab-content">
+    {% for item in match.wickets_log %}
+    <div style="padding:8px 0;border-bottom:1px solid #21262d;font-size:12px">{{ item }}</div>
+    {% endfor %}
+    {% if not match.wickets_log %}
+    <div style="color:#7d8590;font-size:12px;padding:12px 0">No wickets yet</div>
+    {% endif %}
+</div>
+
+<div class="modal-overlay" id="wicket-modal">
+    <div class="modal">
+        <h2 style="color:#f85149">🔴 Wicket</h2>
+        <p>Record how the batter got out</p>
+        <form method="POST" action="/wicket">
+            <label>Out Batter</label>
+            <select name="out_batsman">
+                {% if striker %}
+                <option value="{{ striker }}">{{ striker }}</option>
+                {% endif %}
+                {% if ns %}
+                <option value="{{ ns }}">{{ ns }}</option>
+                {% endif %}
+            </select>
+            <label>Dismissal Type</label>
+            <select name="wicket_type">
+                <option value="Bowled">Bowled</option>
+                <option value="Caught">Caught</option>
+                <option value="Run Out">Run Out</option>
+                <option value="LBW">LBW</option>
+                <option value="Stumped">Stumped</option>
+            </select>
+            <label>Fielder (optional)</label>
+            <input type="text" name="fielder" placeholder="Fielder name">
+            <button type="submit" class="modal-btn red">✅ Confirm Wicket</button>
+        </form>
+        <button class="modal-btn" onclick="document.getElementById('wicket-modal').classList.remove('active')"
+                style="background:#21262d;color:#7d8590;margin-top:8px">Cancel</button>
+    </div>
+</div>
+
+<script>
+    function showTab(name, el) {
+        document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+        document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+        document.getElementById('tab-' + name).classList.add('active');
+        el.classList.add('active');
+    }
+</script>
+</body>
+</html>

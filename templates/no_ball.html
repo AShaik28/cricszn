@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CricSzn — No Ball</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body { background: #0d1117; color: #e6edf3; font-family: 'Courier New', monospace; min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 20px; }
+        .card { background: #161b22; border: 1px solid #30363d; border-radius: 12px; padding: 28px; width: 100%; max-width: 440px; }
+        h2 { color: #e3b341; font-size: 22px; margin-bottom: 6px; }
+        .sub { color: #7d8590; font-size: 13px; margin-bottom: 24px; }
+        .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 16px; }
+        .run-btn { border: none; border-radius: 10px; padding: 18px 0; font-family: 'Courier New', monospace; font-size: 22px; font-weight: bold; cursor: pointer; width: 100%; }
+        .btn-0 { background: #21262d; color: #7d8590; }
+        .btn-1, .btn-2, .btn-3 { background: #21262d; color: #e6edf3; }
+        .btn-4 { background: #2d2a1a; color: #e3b341; }
+        .btn-6 { background: #0d2e27; color: #00c896; }
+        .info { background: #21262d; border-radius: 8px; padding: 12px; font-size: 12px; color: #7d8590; margin-bottom: 16px; }
+        .info span { color: #e3b341; font-weight: bold; }
+    </style>
+</head>
+<body>
+    <div class="card">
+        <h2>Nb — No Ball!</h2>
+        <p class="sub">How many runs did the batter score off this delivery?</p>
+
+        <div class="info">
+            1 penalty run is added automatically.
+            <br>Select <span>0</span> if batter did not score off the bat.
+        </div>
+
+        <div class="grid">
+            {% for r, cls in [('0','btn-0'),('1','btn-1'),('2','btn-2'),('3','btn-3'),('4','btn-4'),('6','btn-6')] %}
+            <form method="POST" action="/no_ball_submit">
+                <input type="hidden" name="runs" value="{{ r }}">
+                <button type="submit" class="run-btn {{ cls }}">{{ r }}</button>
+            </form>
+            {% endfor %}
+        </div>
+    </div>
+</body>
+</html>
